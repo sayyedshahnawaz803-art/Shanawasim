@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shanawas Images - Pro v2</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #00e5ff;
+            --bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+        body { background-color: var(--bg); color: var(--text); overflow-x: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            position: fixed;
+            left: -280px;
+            top: 0;
+            width: 280px;
+            height: 100%;
+            background: var(--card-bg);
+            z-index: 1100;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 30px 20px;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.8);
+        }
+
+        .sidebar.active { left: 0; }
+
+        .sidebar h2 { color: var(--primary); margin-bottom: 25px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+
+        .downloaded-list { list-style: none; overflow-y: auto; max-height: 70vh; }
+        .downloaded-list li { 
+            padding: 12px; 
+            background: #252525; 
+            margin-bottom: 8px; 
+            border-radius: 8px; 
+            font-size: 13px;
+            border-left: 3px solid var(--primary);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* --- HEADER --- */
+        header {
+            background: rgba(15, 15, 15, 0.95);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid #333;
+        }
+
+        .menu-btn { font-size: 24px; cursor: pointer; color: var(--primary); transition: 0.3s; }
+        .menu-btn:hover { transform: rotate(90deg); }
+
+        .search-box {
+            display: flex;
+            background: #222;
+            border-radius: 30px;
+            padding: 5px 20px;
+            width: 60%;
+            border: 1px solid #444;
+            transition: 0.3s;
+        }
+
+        .search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,229,255,0.2); }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px;
+            width: 100%;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .search-box button { background: transparent; border: none; color: var(--primary); cursor: pointer; font-size: 18px; }
+
+        /* --- GALLERY --- */
+        .container { margin-top: 100px; padding: 20px; }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .img-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: 0.4s;
+            position: relative;
+            border: 1px solid #333;
+        }
+
+        .img-card:hover { transform: translateY(-10px); border-color: var(--primary); }
+
+        .img-card img { 
+            width: 100%; 
+            height: 300px; 
+            object-fit: cover; 
+            display: block;
+            background: #222; /* Placeholder color while loading */
+        }
+
+        .card-info {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+        }
+
+        .dl-btn {
+            background: var(--primary);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .dl-btn:hover { background: #fff; transform: scale(1.05); }
+
+        /* --- LOADER --- */
+        #loader { text-align: center; padding: 40px; color: var(--primary); font-size: 20px; }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            z-index: 1050;
+        }
+
+        footer { padding: 50px; text-align: center; border-top: 1px solid #333; margin-top: 40px; }
+        .dev { color: var(--primary); font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+    <div class="sidebar" id="sidebar">
+        <h2><i class="fas fa-history"></i> My History</h2>
+        <ul class="downloaded-list" id="downloadList">
+            <li style="background: transparent; border: none; color: #666;">No recent downloads...</li>
+        </ul>
+        
+        <div style="position: absolute; bottom: 30px; left: 20px;">
+            <p style="font-size: 12px; color: #888; margin-bottom: 5px;">Created by:</p>
+            <div class="dev">Sayyed Shahnawaz</div>
+        </div>
+    </div>
+
+    <header>
+        <i class="fas fa-bars menu-btn" onclick="toggleMenu()"></i>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search (e.g. Car, Bike, Nature)...">
+            <button onclick="performSearch()"><i class="fas fa-search"></i></button>
+        </div>
+        <div style="font-weight: 900; letter-spacing: 1px; color: var(--primary); font-size: 20px;">SHANAWAS</div>
+    </header>
+
+    <div class="container">
+        <div class="gallery" id="gallery"></div>
+        <div id="loader"><i class="fas fa-circle-notch fa-spin"></i> Loading Images...</div>
+    </div>
+
+    <footer>
+        <p>Shanawas Image App &copy; 2024</p>
+        <p>Developed by <span class="dev">Sayyed Shahnawaz</span></p>
+    </footer>
+
+    <script>
+        let currentQuery = 'wallpaper';
+        let page = 1;
+        const gallery = document.getElementById('gallery');
+        const loader = document.getElementById('loader');
+
+        // Toggle Sidebar
+        function toggleMenu() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('overlay');
+            sb.classList.toggle('active');
+            ov.style.display = sb.classList.contains('active') ? 'block' : 'none';
+        }
+
+        // Search
+        function performSearch() {
+            const input = document.getElementById('searchInput').value;
+            if(input.trim() !== "") {
+                currentQuery = input;
+                gallery.innerHTML = '';
+                page = 1;
+                loadMore();
+            }
+        }
+
+        // Load Images using a more reliable URL pattern
+        function loadMore() {
+            loader.style.display = 'block';
+            
+            // Generate 6 new random images
+            setTimeout(() => {
+                for (let i = 0; i < 6; i++) {
+                    const randomVal = Math.floor(Math.random() * 100000);
+                    // Using Unsplash stable URL
+                    const imgUrl = `https://images.unsplash.com/photo-${randomVal}?auto=format&fit=crop&w=600&q=80&sig=${randomVal}&${currentQuery}`;
+                    
+                    // Fallback to a query-based random image if the specific ID fails
+                    const finalUrl = `https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80`; // Default car as placeholder
+                    
+                    // Nayi image card
+                    const card = document.createElement('div');
+                    card.className = 'img-card';
+                    
+                    // Real image fetch based on category
+                    const freshUrl = `https://picsum.photos/600/800?random=${randomVal}&${currentQuery}`;
+                    // Note: Picsum and Unsplash are best for this. Using a mix for 100% result.
+                    const displayUrl = `https://loremflickr.com/600/800/${currentQuery}?lock=${randomVal}`;
+
+                    card.innerHTML = `
+                        <img src="${displayUrl}" alt="Image">
+                        <div class="card-info">
+                            <a href="${displayUrl}" target="_blank" class="dl-btn" onclick="addToHistory('${currentQuery}')">
+                                <i class="fas fa-cloud-download-alt"></i> Save Image
+                            </a>
+                        </div>
+                    `;
+                    gallery.appendChild(card);
+                }
+                loader.style.display = 'none';
+            }, 500);
+        }
+
+        // History Function
+        function addToHistory(name) {
+            const list = document.getElementById('downloadList');
+            if(list.innerText.includes("No recent")) list.innerHTML = "";
+            
+            const li = document.createElement('li');
+            const time = new Date().toLocaleTimeString();
+            li.innerHTML = `<b>${name}</b> <br> <small>${time}</small>`;
+            list.prepend(li);
+        }
+
+        // Infinite Scroll
+        window.onscroll = function() {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 700) {
+                loadMore();
+            }
+        };
+
+        // Keyboard search support
+        document.getElementById('searchInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        // Initial Start
+        window.onload = loadMore;
+    </script>
+</body>
+</html>
